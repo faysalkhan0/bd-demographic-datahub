@@ -2,10 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import DeckGL from "@deck.gl/react";
 
-import {
-  GeoJsonLayer,
-  TextLayer,
-} from "@deck.gl/layers";
+import { GeoJsonLayer, TextLayer } from "@deck.gl/layers";
 
 import {
   AmbientLight,
@@ -35,7 +32,6 @@ const MAPBOX_TOKEN =
 // VIEW STATES
 // ============================================================
 
-// Completely flat 2D
 const VIEW_2D = {
   longitude: 90.4125,
   latitude: 23.685,
@@ -44,8 +40,6 @@ const VIEW_2D = {
   bearing: 0,
 };
 
-
-// RayShader-inspired 3D
 const VIEW_3D = {
   longitude: 90.4125,
   latitude: 23.685,
@@ -56,11 +50,10 @@ const VIEW_3D = {
 
 
 // ============================================================
-// BASEMAPS
+// MAP STYLES
 // ============================================================
 
 const MAP_STYLES = {
-
   satellite:
     "mapbox://styles/mapbox/satellite-streets-v12",
 
@@ -69,16 +62,12 @@ const MAP_STYLES = {
 
   dark:
     "mapbox://styles/mapbox/dark-v11",
-
 };
 
 
 // ============================================================
 // 3D HEIGHT
 // ============================================================
-
-// Increase this for taller mountains.
-// Decrease it if the map becomes too extreme.
 
 const MAX_ELEVATION = 55000;
 
@@ -87,38 +76,34 @@ const MAX_ELEVATION = 55000;
 // LIGHTING
 // ============================================================
 
-const ambientLight =
-  new AmbientLight(
-    "ambient-light",
-    {
-      color: [255, 245, 220],
-      intensity: 1.2,
-    }
-  );
+const ambientLight = new AmbientLight(
+  "ambient-light",
+  {
+    color: [255, 245, 220],
+    intensity: 1.2,
+  }
+);
 
 
-const directionalLight =
-  new DirectionalLight(
-    "directional-light",
-    {
-      color: [255, 220, 170],
-      intensity: 4,
+const directionalLight = new DirectionalLight(
+  "directional-light",
+  {
+    color: [255, 220, 170],
+    intensity: 4,
 
-      // Light coming from upper-left/front
-      direction: [
-        -3,
-        -4,
-        -5,
-      ],
-    }
-  );
+    direction: [
+      -3,
+      -4,
+      -5,
+    ],
+  }
+);
 
 
-const lightingEffect =
-  new LightingEffect({
-    ambientLight,
-    directionalLight,
-  });
+const lightingEffect = new LightingEffect({
+  ambientLight,
+  directionalLight,
+});
 
 
 // ============================================================
@@ -127,60 +112,59 @@ const lightingEffect =
 
 function App() {
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // DATA
-  // ----------------------------------------------------------
+  // ==========================================================
 
-  const [geojson, setGeojson] =
-    useState(null);
+  const [geojson, setGeojson] = useState(null);
 
   const [populationData, setPopulationData] =
     useState([]);
 
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // MAP STYLE
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const [basemap, setBasemap] =
     useState("satellite");
 
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // VISUALIZATION MODE
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const [visualMode, setVisualMode] =
     useState("population3d");
 
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // CURRENT VIEW
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const [viewState, setViewState] =
     useState(VIEW_3D);
 
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // HOVER
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const [hoverInfo, setHoverInfo] =
     useState(null);
 
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // SELECTED DISTRICT
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const [selectedDistrict, setSelectedDistrict] =
     useState(null);
 
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // ERROR
-  // ----------------------------------------------------------
+  // ==========================================================
 
   const [error, setError] =
     useState(null);
@@ -197,15 +181,12 @@ function App() {
       .then((response) => {
 
         if (!response.ok) {
-
           throw new Error(
             `Could not load Districts.geojson (${response.status})`
           );
-
         }
 
         return response.json();
-
       })
 
       .then((data) => {
@@ -217,7 +198,6 @@ function App() {
         );
 
         setGeojson(data);
-
       })
 
       .catch((err) => {
@@ -225,7 +205,6 @@ function App() {
         console.error(err);
 
         setError(err.message);
-
       });
 
   }, []);
@@ -240,7 +219,6 @@ function App() {
     Papa.parse(
       "/population 64.csv",
       {
-
         download: true,
 
         header: true,
@@ -257,7 +235,6 @@ function App() {
           setPopulationData(
             results.data
           );
-
         },
 
         error: (err) => {
@@ -267,9 +244,7 @@ function App() {
           setError(
             "Could not load population 64.csv"
           );
-
         },
-
       }
     );
 
@@ -284,7 +259,6 @@ function App() {
     useMemo(() => {
 
       const lookup = {};
-
 
       populationData.forEach(
         (row) => {
@@ -341,7 +315,6 @@ function App() {
 
             raw:
               row,
-
           };
 
         }
@@ -350,9 +323,7 @@ function App() {
 
       return lookup;
 
-    }, [
-      populationData,
-    ]);
+    }, [populationData]);
 
 
   // ==========================================================
@@ -450,14 +421,11 @@ function App() {
                   population_csv:
                     population?.raw ??
                     null,
-
                 },
-
               };
 
             }
           ),
-
       };
 
     }, [
@@ -568,7 +536,6 @@ function App() {
           Math.max(
             ...values
           ),
-
       };
 
     }, [
@@ -577,22 +544,7 @@ function App() {
 
 
   // ==========================================================
-  // RAYSHADER-INSPIRED COLOR
-  // ==========================================================
-  //
-  // Low population:
-  //   deep green
-  //
-  // Medium:
-  //   olive / yellow
-  //
-  // High:
-  //   orange
-  //
-  // Very high:
-  //   dark red
-  //
-  // This creates an earthy terrain-like appearance.
+  // RAYSHADER COLOR
   // ==========================================================
 
   function getRayShaderColor(
@@ -620,11 +572,6 @@ function App() {
     }
 
 
-    // Logarithmic normalization.
-    //
-    // This is important because population
-    // varies enormously between districts.
-
     const normalized =
       Math.log(
         population - min + 1
@@ -643,10 +590,6 @@ function App() {
         )
       );
 
-
-    // ----------------------------------------------
-    // GREEN
-    // ----------------------------------------------
 
     if (t < 0.25) {
 
@@ -674,10 +617,6 @@ function App() {
 
     }
 
-
-    // ----------------------------------------------
-    // OLIVE / YELLOW
-    // ----------------------------------------------
 
     if (t < 0.5) {
 
@@ -707,10 +646,6 @@ function App() {
     }
 
 
-    // ----------------------------------------------
-    // ORANGE
-    // ----------------------------------------------
-
     if (t < 0.75) {
 
       const p =
@@ -739,10 +674,6 @@ function App() {
     }
 
 
-    // ----------------------------------------------
-    // DARK RED
-    // ----------------------------------------------
-
     const p =
       (t - 0.75) /
       0.25;
@@ -765,7 +696,6 @@ function App() {
       250,
 
     ];
-
   }
 
 
@@ -795,8 +725,6 @@ function App() {
     }
 
 
-    // Normalize density.
-
     const normalized =
       Math.log(
         density + 1
@@ -805,10 +733,6 @@ function App() {
         maxDensity + 1
       );
 
-
-    // Square-root curve keeps smaller
-    // districts visible while allowing
-    // dense districts to rise dramatically.
 
     const curved =
       Math.pow(
@@ -821,26 +745,19 @@ function App() {
       curved *
       MAX_ELEVATION
     );
-
   }
 
 
   // ==========================================================
-  // CHANGE MODE
+  // CHANGE VISUAL MODE
   // ==========================================================
 
   function changeVisualMode(
     mode
   ) {
 
-    setVisualMode(
-      mode
-    );
+    setVisualMode(mode);
 
-
-    // -----------------------------------------------
-    // TRUE FLAT 2D
-    // -----------------------------------------------
 
     if (
       mode ===
@@ -852,29 +769,21 @@ function App() {
 
           ...current,
 
-          pitch:
-            0,
+          pitch: 0,
 
-          bearing:
-            0,
+          bearing: 0,
 
           zoom:
             Math.max(
               current.zoom,
               5.8
             ),
-
         })
       );
 
       return;
-
     }
 
-
-    // -----------------------------------------------
-    // BOUNDARIES
-    // -----------------------------------------------
 
     if (
       mode ===
@@ -886,23 +795,15 @@ function App() {
 
           ...current,
 
-          pitch:
-            0,
+          pitch: 0,
 
-          bearing:
-            0,
-
+          bearing: 0,
         })
       );
 
       return;
-
     }
 
-
-    // -----------------------------------------------
-    // 3D RAYSHADER STYLE
-    // -----------------------------------------------
 
     if (
       mode ===
@@ -914,28 +815,29 @@ function App() {
 
           ...current,
 
-          pitch:
-            52,
+          pitch: 52,
 
-          bearing:
-            -8,
+          bearing: -8,
 
           zoom:
             Math.max(
               current.zoom,
               5.8
             ),
-
         })
       );
-
     }
-
   }
 
 
   // ==========================================================
   // DISTRICT LAYER
+  //
+  // IMPORTANT:
+  // NO TRANSITIONS.
+  //
+  // This prevents the fade/flicker when switching
+  // between 2D / 3D / boundaries.
   // ==========================================================
 
   const districtLayer =
@@ -961,14 +863,13 @@ function App() {
         id:
           "bangladesh-districts",
 
-
         data:
           enrichedGeoJSON,
 
 
-        // ==================================================
+        // ======================================================
         // FILL
-        // ==================================================
+        // ======================================================
 
         filled:
           true,
@@ -977,9 +878,7 @@ function App() {
         getFillColor:
           (feature) => {
 
-            // ---------------------------------------------
             // BOUNDARIES ONLY
-            // ---------------------------------------------
 
             if (isBoundaries) {
 
@@ -993,9 +892,7 @@ function App() {
             }
 
 
-            // ---------------------------------------------
-            // 3D
-            // ---------------------------------------------
+            // 3D RAYSHADER
 
             if (is3D) {
 
@@ -1007,52 +904,50 @@ function App() {
             }
 
 
-            // ---------------------------------------------
-            // CLEAN 2D
-            // ---------------------------------------------
+            // 2D
 
             return get2DColor(
               feature.properties
                 ?.population_total,
+
               populationRange
             );
-
           },
 
 
-        // ==================================================
+        // ======================================================
         // EXTRUSION
-        // ==================================================
+        // ======================================================
 
         extruded:
           is3D,
 
 
         getElevation:
-          (feature) =>
-            is3D
-              ? getDistrictElevation(
+          is3D
+            ? (feature) =>
+                getDistrictElevation(
                   feature
                 )
-              : 0,
+            : 0,
 
 
-        // ==================================================
+        // ======================================================
         // MATERIAL
-        // ==================================================
+        // ======================================================
 
         material:
           is3D
             ? {
 
                 ambient:
-                  0.28,
+                  0.32,
 
                 diffuse:
                   0.78,
 
                 shininess:
-                  20,
+                  18,
 
                 specularColor:
                   [
@@ -1065,9 +960,9 @@ function App() {
             : false,
 
 
-        // ==================================================
+        // ======================================================
         // BOUNDARIES
-        // ==================================================
+        // ======================================================
 
         stroked:
           true,
@@ -1091,8 +986,6 @@ function App() {
             }
 
 
-            // Very clean boundary in 2D
-
             if (
               visualMode ===
               "population2d"
@@ -1107,8 +1000,6 @@ function App() {
 
             }
 
-
-            // RayShader style 3D boundary
 
             if (is3D) {
 
@@ -1128,7 +1019,6 @@ function App() {
               255,
               220,
             ];
-
           },
 
 
@@ -1146,9 +1036,9 @@ function App() {
           4,
 
 
-        // ==================================================
+        // ======================================================
         // INTERACTION
-        // ==================================================
+        // ======================================================
 
         pickable:
           true,
@@ -1167,33 +1057,39 @@ function App() {
           ],
 
 
-        // ==================================================
-        // TRANSITIONS
-        // ==================================================
+        // ======================================================
+        // IMPORTANT
+        //
+        // Explicit update triggers tell Deck.gl that the
+        // accessors depend on these values.
+        //
+        // This makes switching modes deterministic.
+        // ======================================================
 
-        transitions: {
+        updateTriggers: {
 
-          getFillColor: {
-            duration:
-              800,
-          },
+          getFillColor: [
+            visualMode,
+            populationRange.min,
+            populationRange.max,
+          ],
 
-          getElevation: {
-            duration:
-              1200,
-          },
+          getElevation: [
+            visualMode,
+            maxDensity,
+          ],
 
-          getLineColor: {
-            duration:
-              400,
-          },
+          getLineColor: [
+            visualMode,
+            selectedDistrict,
+          ],
 
         },
 
 
-        // ==================================================
+        // ======================================================
         // HOVER
-        // ==================================================
+        // ======================================================
 
         onHover:
           (info) => {
@@ -1221,13 +1117,12 @@ function App() {
               );
 
             }
-
           },
 
 
-        // ==================================================
+        // ======================================================
         // CLICK
-        // ==================================================
+        // ======================================================
 
         onClick:
           (info) => {
@@ -1245,31 +1140,29 @@ function App() {
               );
 
             }
-
           },
 
       });
 
     }, [
+
       enrichedGeoJSON,
+
       visualMode,
+
       maxDensity,
+
       populationRange,
+
       selectedDistrict,
+
     ]);
 
 
   // ==========================================================
   // LABELS
-  // ==========================================================
   //
-  // IMPORTANT:
-  //
-  // NO LABELS IN 2D.
-  //
-  // NO LABELS IN BOUNDARIES MODE.
-  //
-  // LABELS ONLY IN 3D.
+  // Only show labels in 3D.
   // ==========================================================
 
   const labelLayer =
@@ -1290,7 +1183,6 @@ function App() {
 
         id:
           "district-labels-3d",
-
 
         data:
           enrichedGeoJSON.features,
@@ -1320,7 +1212,6 @@ function App() {
               latitude || 23.7,
 
             ];
-
           },
 
 
@@ -1446,9 +1337,9 @@ function App() {
   if (!geojson) {
 
     return (
-
       <div
         style={{
+
           width:
             "100vw",
 
@@ -1478,14 +1369,10 @@ function App() {
 
         }}
       >
-
         Loading Bangladesh
         demographic data...
-
       </div>
-
     );
-
   }
 
 
@@ -1496,9 +1383,9 @@ function App() {
   if (error) {
 
     return (
-
       <div
         style={{
+
           padding:
             40,
 
@@ -1517,9 +1404,7 @@ function App() {
         </p>
 
       </div>
-
     );
-
   }
 
 
@@ -1572,6 +1457,7 @@ function App() {
 
     <div
       style={{
+
         width:
           "100vw",
 
@@ -1590,6 +1476,7 @@ function App() {
       }}
     >
 
+
       {/* ====================================================
           MAP
       ==================================================== */}
@@ -1600,6 +1487,7 @@ function App() {
           viewState
         }
 
+
         onViewStateChange={
           ({ viewState }) =>
             setViewState(
@@ -1607,13 +1495,16 @@ function App() {
             )
         }
 
+
         controller={
           true
         }
 
+
         layers={
           layers
         }
+
 
         effects={[
           lightingEffect,
@@ -1626,6 +1517,7 @@ function App() {
           mapboxAccessToken={
             MAPBOX_TOKEN
           }
+
 
           mapStyle={
             MAP_STYLES[
@@ -1654,6 +1546,7 @@ function App() {
 
       <div
         style={{
+
           position:
             "absolute",
 
@@ -1692,6 +1585,7 @@ function App() {
 
         <div
           style={{
+
             fontSize:
               23,
 
@@ -1700,15 +1594,14 @@ function App() {
 
           }}
         >
-
           Bangladesh
           Demographic DataHub
-
         </div>
 
 
         <div
           style={{
+
             marginTop:
               5,
 
@@ -1720,10 +1613,8 @@ function App() {
 
           }}
         >
-
           District population
           visualization
-
         </div>
 
       </div>
@@ -1735,6 +1626,7 @@ function App() {
 
       <div
         style={{
+
           position:
             "absolute",
 
@@ -1851,6 +1743,7 @@ function App() {
 
         <div
           style={{
+
             position:
               "absolute",
 
@@ -1894,6 +1787,7 @@ function App() {
 
           <div
             style={{
+
               fontSize:
                 13,
 
@@ -1905,14 +1799,13 @@ function App() {
 
             }}
           >
-
             Population
-
           </div>
 
 
           <div
             style={{
+
               height:
                 12,
 
@@ -1928,6 +1821,7 @@ function App() {
 
           <div
             style={{
+
               display:
                 "flex",
 
@@ -1947,16 +1841,11 @@ function App() {
           >
 
             <span>
-
               Low
-
             </span>
 
-
             <span>
-
               High
-
             </span>
 
           </div>
@@ -1967,6 +1856,7 @@ function App() {
 
             <div
               style={{
+
                 marginTop:
                   12,
 
@@ -1984,10 +1874,8 @@ function App() {
 
               }}
             >
-
               Height represents
               population density.
-
             </div>
 
           )}
@@ -2005,6 +1893,7 @@ function App() {
 
         <div
           style={{
+
             position:
               "absolute",
 
@@ -2045,6 +1934,7 @@ function App() {
 
           <div
             style={{
+
               fontSize:
                 17,
 
@@ -2067,6 +1957,7 @@ function App() {
 
           <div
             style={{
+
               fontSize:
                 12,
 
@@ -2127,6 +2018,7 @@ function App() {
 
         <div
           style={{
+
             position:
               "absolute",
 
@@ -2168,6 +2060,7 @@ function App() {
 
           <div
             style={{
+
               padding:
                 "25px 22px 20px",
 
@@ -2190,6 +2083,7 @@ function App() {
           >
 
             <button
+
               onClick={() =>
                 setSelectedDistrict(
                   null
@@ -2197,6 +2091,7 @@ function App() {
               }
 
               style={{
+
                 position:
                   "absolute",
 
@@ -2232,14 +2127,13 @@ function App() {
 
               }}
             >
-
               ×
-
             </button>
 
 
             <div
               style={{
+
                 fontSize:
                   10,
 
@@ -2257,14 +2151,13 @@ function App() {
 
               }}
             >
-
               District profile
-
             </div>
 
 
             <h2
               style={{
+
                 margin:
                   0,
 
@@ -2276,16 +2169,15 @@ function App() {
 
               }}
             >
-
               {selectedProperties
                 .adm2_name ||
                 "Unknown"}
-
             </h2>
 
 
             <div
               style={{
+
                 marginTop:
                   5,
 
@@ -2297,11 +2189,9 @@ function App() {
 
               }}
             >
-
               {selectedProperties
                 .adm1_name ||
                 "Bangladesh"}
-
             </div>
 
           </div>
@@ -2309,6 +2199,7 @@ function App() {
 
           <div
             style={{
+
               padding:
                 "0 22px 30px",
 
@@ -2485,6 +2376,7 @@ function App() {
 
       <div
         style={{
+
           position:
             "absolute",
 
@@ -2519,16 +2411,17 @@ function App() {
       >
 
         {geojson.features.length}
+
         {" districts · "}
+
         {populationData.length}
+
         {" population records"}
 
       </div>
 
     </div>
-
   );
-
 }
 
 
@@ -2590,7 +2483,6 @@ function get2DColor(
     220,
 
   ];
-
 }
 
 
@@ -2606,6 +2498,7 @@ function ControlHeading({
 
     <div
       style={{
+
         fontSize:
           11,
 
@@ -2626,13 +2519,10 @@ function ControlHeading({
 
       }}
     >
-
       {children}
-
     </div>
 
   );
-
 }
 
 
@@ -2651,6 +2541,7 @@ function ControlRadio({
 
     <label
       style={{
+
         display:
           "flex",
 
@@ -2689,7 +2580,6 @@ function ControlRadio({
         onChange={() =>
           onChange(value)
         }
-
       />
 
       {label}
@@ -2697,7 +2587,6 @@ function ControlRadio({
     </label>
 
   );
-
 }
 
 
@@ -2711,6 +2600,7 @@ function Divider() {
 
     <div
       style={{
+
         height:
           1,
 
@@ -2724,7 +2614,6 @@ function Divider() {
     />
 
   );
-
 }
 
 
@@ -2740,6 +2629,7 @@ function SectionTitle({
 
     <div
       style={{
+
         marginTop:
           25,
 
@@ -2760,13 +2650,10 @@ function SectionTitle({
 
       }}
     >
-
       {children}
-
     </div>
 
   );
-
 }
 
 
@@ -2783,6 +2670,7 @@ function StatCard({
 
     <div
       style={{
+
         padding:
           "14px 15px",
 
@@ -2803,6 +2691,7 @@ function StatCard({
 
       <div
         style={{
+
           color:
             "#777",
 
@@ -2817,14 +2706,13 @@ function StatCard({
 
         }}
       >
-
         {label}
-
       </div>
 
 
       <div
         style={{
+
           fontSize:
             21,
 
@@ -2833,15 +2721,12 @@ function StatCard({
 
         }}
       >
-
         {value}
-
       </div>
 
     </div>
 
   );
-
 }
 
 
@@ -2858,6 +2743,7 @@ function InfoRow({
 
     <div
       style={{
+
         display:
           "flex",
 
@@ -2881,6 +2767,7 @@ function InfoRow({
 
       <span
         style={{
+
           color:
             "#777",
 
@@ -2889,14 +2776,13 @@ function InfoRow({
 
         }}
       >
-
         {label}
-
       </span>
 
 
       <span
         style={{
+
           color:
             "#ddd",
 
@@ -2908,15 +2794,12 @@ function InfoRow({
 
         }}
       >
-
         {value || "N/A"}
-
       </span>
 
     </div>
 
   );
-
 }
 
 
@@ -2933,6 +2816,7 @@ function TooltipRow({
 
     <div
       style={{
+
         display:
           "flex",
 
@@ -2953,19 +2837,19 @@ function TooltipRow({
 
       <span
         style={{
+
           color:
             "#777",
 
         }}
       >
-
         {label}
-
       </span>
 
 
       <span
         style={{
+
           color:
             "#eee",
 
@@ -2974,15 +2858,12 @@ function TooltipRow({
 
         }}
       >
-
         {value}
-
       </span>
 
     </div>
 
   );
-
 }
 
 
