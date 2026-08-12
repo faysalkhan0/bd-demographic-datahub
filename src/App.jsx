@@ -250,7 +250,7 @@ function App() {
   // ==========================================================
 
   useEffect(() => {
-    fetch("/Districts.geojson")
+    fetch("/Districts_optimized_compatible.geojson")
       .then((response) => {
         if (!response.ok) {
           throw new Error(
